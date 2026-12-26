@@ -1,0 +1,4 @@
+interface:
+  display_name: "CSskill"
+  short_description: "为工业设备设计采购问题与实拍分镜，制作英文广告，核查双版本片头、工序、字幕和音轨。"
+  default_prompt: "使用 $csskill 根据客户的采购问题策划工业设备广告，并对自有实拍的两种英文开场进行对照质检。"

@@ -1,0 +1,15 @@
+# Only publish the skill, documentation, and synthetic tests.
+*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/SKILL.md
+!/agents/
+!/agents/openai.yaml
+!/references/
+!/references/industrial.md
+!/scripts/
+!/scripts/render_pair.py
+!/scripts/verify_pair.py
+!/tests/
+!/tests/test_pair.py
