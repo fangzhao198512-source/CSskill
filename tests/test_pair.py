@@ -81,13 +81,22 @@ class PairTest(unittest.TestCase):
                                   start + (gap if index == 1 else 0), end])
                     start = end
 
-    def render(self, name, *, phone=PHONE, log="shots.csv", success=True):
+    def render(self, name, *, phone=PHONE, log="shots.csv", success=True, extra=()):
         return run(sys.executable, "-B", str(RENDER), "silent.mp4", log,
                    "captions.ass", "shade.png", "tone.m4a", name, "--phone", phone,
-                   cwd=self.work, expect_success=success)
+                   *extra, cwd=self.work, expect_success=success)
+
+    def test_wrong_dedup_log_stops_before_output(self):
+        (self.work / "stale.json").write_text(json.dumps({"status":"ok", "shots_sha256":"0"*64}))
+        result = self.render("stale", success=False, extra=("--dedup", "stale.json"))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("dedup", result.stderr)
+        self.assertFalse((self.work / "stale").exists())
 
     def test_swapped_hooks_preserve_tail_audio_and_ranges(self):
-        self.render("result")
+        key = hashlib.sha256((self.work / "shots.csv").read_bytes()).hexdigest()
+        (self.work / "passed.json").write_text(json.dumps({"status":"ok", "shots_sha256":key}))
+        self.render("result", extra=("--dedup", "passed.json"))
         out = self.work / "result"
         qa = json.loads((out / "qa" / "verified.json").read_text(encoding="utf-8"))
         self.assertTrue(qa["sameAAC"])

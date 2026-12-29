@@ -1,18 +1,19 @@
 # CSskill
 
-**用两条工业设备实拍短片，比较哪种开场更能引出真实采购问题。**
+**从本地视频库筛出可用镜头，用两条工业设备实拍短片比较哪种开场更能引出采购问题。**
 
 CSskill 是面向工业品外贸的 Codex 技能。它从采购问题设计分镜，协助准备英文配音、字幕和文案，并用本地脚本制作两条可对照的视频。以木颗粒生产线为例，A 先展示成品出料，B 先展示木片上料，随后回到相同的工序说明。两版共用封面和音轨。
 
 ## 快速开始
 
-需要 Python 3.11 或更高版本，以及 PATH 中可用的 FFmpeg 和 ffprobe。FFmpeg 需支持 libx264、libass、AAC、ebur128、blackdetect 和 freezedetect。Python 脚本只使用标准库。
+需要 Python 3.11 或更高版本。逐帧查重依赖 PyAV、NumPy 和 SciPy。独立渲染与成片检查只用 Python 标准库和 PATH 中的 FFmpeg、ffprobe，需支持 libx264、libass、AAC、ebur128、blackdetect 和 freezedetect。
 
-将仓库克隆到技能目录，或把解压后的仓库根目录复制为 `~/.codex/skills/csskill`。私有仓库需要已获授权的 GitHub 账号。
+将仓库克隆到技能目录，或把解压后的仓库根目录复制为 `~/.codex/skills/csskill`。建议使用独立的 Python 虚拟环境。
 
 ```powershell
-git clone https://github.com/liuyunkang32-cyber/CSskill.git "$HOME/.codex/skills/csskill"
+git clone https://github.com/fangzhao198512-source/CSskill.git "$HOME/.codex/skills/csskill"
 Set-Location "$HOME/.codex/skills/csskill"
+python -m pip install -r requirements-dedup.txt
 python -m unittest discover -s tests -v
 ```
 
@@ -20,7 +21,17 @@ python -m unittest discover -s tests -v
 
 > 用 $csskill 为木颗粒生产线做两版英文实拍广告。解答鲜木是否能直接制粒。只交换开头的出料和上料镜头。结尾请买家提供原料照片和目标时产。先在本地生成并质检。
 
-## 需要准备什么
+## 只做素材库逐帧去重
+
+在仓库目录运行下面的命令，按实际位置替换素材路径。可按保留优先级填写多个原片目录。
+
+```shell
+python scripts/dedup.py ../footage --cache ../job/index --out ../job/scan-01
+```
+
+用 `usable.csv` 选镜。`excluded.csv` 记录跳过的区间，`matches.csv` 标出对应的原片和相似时间段。相同文件只解码一次，局部重复保留头尾的独有部分，低把握匹配保留复核。扫描不改原片，不上传素材，无后台常驻服务。检查覆盖率、台账和误判限制见[逐帧去重指南](references/dedup.md)。
+
+## 制作 A/B 成片需要准备什么
 
 | 输入 | 规格 |
 | --- | --- |
@@ -37,7 +48,8 @@ CSV 必备列为 `hash,start,end,frames,start_frame,end_frame_exclusive`。hash 
 从仓库根目录运行。把输入文件放在仓库外的 `../job`，传入已核对的国际号码。以下号码仅供示例。每次使用新的输出目录。
 
 ```shell
-python scripts/render_pair.py ../job/clean-A.mp4 ../job/shots-A.csv ../job/type.ass ../job/shade.png ../job/voice.m4a ../job/v1 --phone +12025550123
+python scripts/dedup.py ../footage --cache ../job/index --out ../job/check-01 --shots ../job/shots-A.csv
+python scripts/render_pair.py ../job/clean-A.mp4 ../job/shots-A.csv ../job/type.ass ../job/shade.png ../job/voice.m4a ../job/v1 --phone +12025550123 --dedup ../job/check-01/summary.json
 ```
 
 生成 `A.mp4`、`B.mp4`、公共封面 `cover.jpg`、两份 CSV、`qa/verified.json` 和逐镜检查图。每行图片依次展示一个镜头的第一帧、中间帧与最后一帧。需要独立复核已完成的两版时，在下方传入真实的第三镜首帧。
@@ -61,3 +73,7 @@ python scripts/verify_pair.py ../job/v1/A.mp4 ../job/v1/B.mp4 ../job/v1/A.csv ..
 [素材筛选与镜头去重](https://github.com/maxazure/video-editing-skill) · [导出核验](https://github.com/gitethanwoo/video-editing) · [多段混剪](https://github.com/guohwa/video-mix-edit) · [采购问题与广告脚本](https://github.com/tengbot/aiads-skills) · [广告分镜思路](https://github.com/scenario-labs/skills)
 
 这些仓库提供方法参考。运行 CSskill 无需安装上述项目。
+
+## 许可
+
+代码和文档采用 [MIT License](LICENSE)。请自行确认输入视频、字体、配乐和其他素材的使用权限。

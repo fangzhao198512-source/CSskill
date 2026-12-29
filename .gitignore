@@ -13,3 +13,9 @@
 !/scripts/verify_pair.py
 !/tests/
 !/tests/test_pair.py
+!/LICENSE
+!/scripts/frame_index.py
+!/scripts/dedup.py
+!/tests/test_dedup.py
+!/references/dedup.md
+!/requirements-dedup.txt

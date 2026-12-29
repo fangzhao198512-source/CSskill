@@ -2,7 +2,7 @@
 Take an approved, manually framed, silent A cut and its shot log. Swap the first
 two shots for B and copy A's shared tail without re-encoding it.
 """
-import argparse, csv, json, math, os, re, shutil, subprocess as sp, sys
+import argparse, csv, hashlib, json, math, os, re, shutil, subprocess as sp, sys
 from fractions import Fraction
 from pathlib import Path
 
@@ -45,9 +45,15 @@ def main():
     for x in ['silent_a','log_a','captions','shade','mix_aac','dest']:
         parser.add_argument(x,type=Path)
     parser.add_argument('--phone',required=True)
+    parser.add_argument('--dedup',type=Path,help='Require a successful dedup summary.json for this exact A log')
     args=parser.parse_args()
     src,log,captions,shade,sound,out=[f.resolve() for f in (args.silent_a,args.log_a,args.captions,args.shade,args.mix_aac,args.dest)]
     require(all(f.is_file() for f in (src,log,captions,shade,sound)),'Missing local input')
+    if args.dedup:
+        report=json.loads(args.dedup.read_text(encoding='utf-8-sig'))
+        require(report.get('status')=='ok' and
+                report.get('shots_sha256')==hashlib.sha256(log.read_bytes()).hexdigest(),
+                'Missing, stale or blocked dedup approval for A log')
     ass=captions.read_text(encoding='utf-8-sig')
     check_captions(ass,args.phone)
 
